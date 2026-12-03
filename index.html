@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tele-Estoque | Gestão Inteligente de Periféricos</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO ADMIN) -->
+  <div id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand-header">
+        <div class="logo-badge">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 14L20 7L32 14V26L20 33L8 26V14Z" stroke="#0B3B70" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M8 14L20 21L32 14" stroke="#F47920" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M20 21V33" stroke="#0B3B70" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1><span class="orange">Tele-</span><span class="navy">Estoque</span></h1>
+        <p class="tagline">Gestão inteligente que nos move</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Entrar</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Cadastrar Admin</button>
+      </div>
+
+      <!-- FORMULÁRIO DE LOGIN -->
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="login-email">E-mail do Administrador</label>
+          <input type="email" id="login-email" placeholder="admin@teleestoque.com" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" placeholder="••••••••" required />
+        </div>
+        <p id="login-error" class="error-msg"></p>
+        <button type="submit" class="btn btn-primary btn-block">Acessar Sistema</button>
+        <p class="hint-text">Ainda não possui conta? Clique em <strong>Cadastrar Admin</strong> acima.</p>
+      </form>
+
+      <!-- FORMULÁRIO DE CADASTRO -->
+      <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="reg-name">Nome Completo</label>
+          <input type="text" id="reg-name" placeholder="Ex: Hevelyn Souza" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">E-mail Corporativo</label>
+          <input type="email" id="reg-email" placeholder="admin@teleestoque.com" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Criar Senha (mín. 4 caracteres)</label>
+          <input type="password" id="reg-password" minlength="4" placeholder="••••••••" required />
+        </div>
+        <p id="reg-msg" class="success-msg"></p>
+        <button type="submit" class="btn btn-accent btn-block">Criar Conta de Administrador</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SISTEMA PRINCIPAL -->
+  <div id="app-screen" class="app-layout hidden">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo-badge small">
+          <svg width="26" height="26" viewBox="0 0 40 40" fill="none">
+            <path d="M8 14L20 7L32 14V26L20 33L8 26V14Z" stroke="#0B3B70" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M8 14L20 21L32 14" stroke="#F47920" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M20 21V33" stroke="#0B3B70" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h2><span class="orange">Tele-</span><span class="white">Estoque</span></h2>
+          <small>Periféricos & Tech</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" onclick="showSection('dashboard', this)">
+          <span>📊</span> Visão Geral & Estoque
+        </button>
+        <button class="nav-item" onclick="showSection('suppliers', this)">
+          <span>🚚</span> Fornecedores
+        </button>
+        <button class="nav-item" onclick="showSection('history', this)">
+          <span>🔄</span> Histórico de Movimentos
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-info">
+          <div class="avatar" id="admin-avatar">A</div>
+          <div>
+            <strong id="admin-name-display">Administrador</strong>
+            <small id="admin-email-display">admin@teleestoque.com</small>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline-light btn-block" onclick="resetDemoData()">🔄 Restaurar Dados Demo</button>
+        <button class="btn btn-logout" onclick="handleLogout()">Sair do Sistema</button>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Controle de Estoque — Periféricos</h1>
+          <p id="page-subtitle" class="subtitle">Acompanhe saldos, movimentações, fornecedores e alertas de reposição</p>
+        </div>
+        <div class="topbar-actions no-print">
+          <button class="btn btn-outline" onclick="exportCSV()">📥 Exportar CSV</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / PDF</button>
+          <button class="btn btn-accent" id="main-action-btn" onclick="openProductModal()">+ Novo Periférico</button>
+        </div>
+      </header>
+
+      <!-- BANNER DE ALERTA DE ESTOQUE BAIXO -->
+      <div id="low-stock-banner" class="alert-banner hidden no-print">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-content">
+          <strong>Atenção: Reposição Necessária!</strong>
+          <p id="low-stock-text">Existem produtos abaixo do estoque mínimo.</p>
+        </div>
+        <button class="btn btn-sm btn-warning" onclick="filterLowStockOnly()">Filtrar Críticos</button>
+      </div>
+
+      <!-- SEÇÃO 1: DASHBOARD, GRÁFICOS E PRODUTOS -->
+      <section id="section-dashboard">
+        <!-- CARDS DE INDICADORES (KPIs) -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total de Produtos (SKUs)</span>
+            <strong class="kpi-value" id="kpi-total-skus">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Unidades em Estoque</span>
+            <strong class="kpi-value" id="kpi-total-items">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Valor Total em Estoque</span>
+            <strong class="kpi-value" id="kpi-total-value">R$ 0,00</strong>
+          </div>
+          <div class="kpi-card kpi-alert" id="kpi-alert-card">
+            <span class="kpi-label">Alertas de Estoque Baixo</span>
+            <strong class="kpi-value" id="kpi-low-stock">0</strong>
+          </div>
+        </div>
+
+        <!-- GRÁFICOS VISUAIS -->
+        <div class="charts-grid no-print">
+          <div class="chart-card">
+            <h3>Unidades por Categoria</h3>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Estoque Atual vs. Estoque Mínimo</h3>
+            <div class="chart-container">
+              <canvas id="minStockChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA DE BUSCA E FILTRO -->
+        <div class="table-controls no-print">
+          <input type="text" id="search-input" placeholder="Buscar por nome, código SKU, categoria ou fornecedor..." oninput="renderProducts()" />
+          <select id="status-filter" onchange="renderProducts()">
+            <option value="all">Todos os Status</option>
+            <option value="low">⚠️ Apenas Estoque Baixo / Esgotado</option>
+            <option value="ok">✅ Estoque Normal</option>
+          </select>
+        </div>
+
+        <!-- TABELA DE PRODUTOS -->
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Periférico</th>
+                <th>Categoria</th>
+                <th>Fornecedor</th>
+                <th>Preço Unit.</th>
+                <th>Qtd. Atual</th>
+                <th>Mínimo</th>
+                <th>Status</th>
+                <th class="no-print">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 2: FORNECEDORES -->
+      <section id="section-suppliers" class="hidden">
+        <div class="table-card">
+          <div class="card-header-flex">
+            <h3>Fornecedores de Periféricos Cadastrados</h3>
+            <button class="btn btn-sm btn-accent" onclick="openSupplierModal()">+ Novo Fornecedor</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Empresa / Fornecedor</th>
+                <th>Especialidade</th>
+                <th>Contato / E-mail</th>
+                <th>Prazo Médio</th>
+                <th class="no-print">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="suppliers-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 3: HISTÓRICO DE MOVIMENTAÇÕES -->
+      <section id="section-history" class="hidden">
+        <div class="table-card">
+          <div class="card-header-flex">
+            <h3>Registro Detalhado de Entradas e Saídas</h3>
+            <button class="btn btn-sm btn-outline no-print" onclick="clearHistory()">Limpar Histórico</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Produto</th>
+                <th>Tipo</th>
+                <th>Quantidade</th>
+                <th>Observação / Motivo</th>
+                <th>Responsável</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CADASTRAR / EDITAR PERIFÉRICO -->
+  <div id="product-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="product-modal-title">Cadastrar Novo Periférico</h3>
+        <button class="close-btn" onclick="closeProductModal()">&times;</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="prod-edit-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prod-sku">Código SKU</label>
+            <input type="text" id="prod-sku" placeholder="Ex: PER-006" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-category">Categoria</label>
+            <select id="prod-category" required>
+              <option value="Mouses">Mouses</option>
+              <option value="Teclados">Teclados</option>
+              <option value="Headsets">Headsets & Áudio</option>
+              <option value="Webcams">Webcams & Vídeo</option>
+              <option value="Acessórios">Mousepads & Cabos</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prod-name">Nome do Produto</label>
+          <input type="text" id="prod-name" placeholder="Ex: Mouse Gamer Logitech G203" required />
+        </div>
+        <div class="form-group">
+          <label for="prod-supplier">Fornecedor Responsável</label>
+          <select id="prod-supplier" required></select>
+        </div>
+        <div class="form-row three-cols">
+          <div class="form-group">
+            <label for="prod-price">Preço Unit. (R$)</label>
+            <input type="number" id="prod-price" step="0.01" min="0" placeholder="149.90" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-qty">Quantidade</label>
+            <input type="number" id="prod-qty" min="0" placeholder="15" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-min">Estoque Mínimo</label>
+            <input type="number" id="prod-min" min="1" placeholder="5" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeProductModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Periférico</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MOVIMENTAÇÃO AVULSA (ENTRADA / SAÍDA PERSONALIZADA) -->
+  <div id="movement-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Registrar Movimentação Avulsa</h3>
+        <button class="close-btn" onclick="closeMovementModal()">&times;</button>
+      </div>
+      <form id="movement-form" onsubmit="saveMovement(event)">
+        <input type="hidden" id="mov-prod-id" />
+        <p id="mov-prod-info" class="mov-info-box"></p>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mov-type">Tipo de Movimentação</label>
+            <select id="mov-type" required>
+              <option value="in">Entrada (+ Reposição / Compra)</option>
+              <option value="out">Saída (- Venda / Retirada)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mov-qty">Quantidade de Unidades</label>
+            <input type="number" id="mov-qty" min="1" value="1" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="mov-note">Motivo / Observação (opcional)</label>
+          <input type="text" id="mov-note" placeholder="Ex: Lote de reposição, Venda corporativa, Ajuste..." />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeMovementModal()">Cancelar</button>
+          <button type="submit" class="btn btn-accent">Confirmar Movimentação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO FORNECEDOR -->
+  <div id="supplier-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Cadastrar Fornecedor</h3>
+        <button class="close-btn" onclick="closeSupplierModal()">&times;</button>
+      </div>
+      <form id="supplier-form" onsubmit="saveSupplier(event)">
+        <div class="form-group">
+          <label for="sup-name">Nome da Empresa / Distribuidora</label>
+          <input type="text" id="sup-name" placeholder="Ex: TechDistribuidora Brasil" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sup-specialty">Especialidade</label>
+            <input type="text" id="sup-specialty" placeholder="Ex: Mouses e Teclados" required />
+          </div>
+          <div class="form-group">
+            <label for="sup-leadtime">Prazo Médio de Entrega</label>
+            <input type="text" id="sup-leadtime" placeholder="Ex: 5 dias úteis" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sup-contact">Telefone ou E-mail de Contato</label>
+          <input type="text" id="sup-contact" placeholder="vendas@techdistribuidora.com.br" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeSupplierModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Fornecedor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
